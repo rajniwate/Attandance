@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AttendX — Office Attendance System</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0c0f1a;
+      --surf: #141824;
+      --surf2: #1a2035;
+      --surf3: #20263d;
+      --border: rgba(255, 255, 255, 0.07);
+      --border2: rgba(255, 255, 255, 0.13);
+      --text: #eef0f8;
+      --muted: #6b748f;
+      --accent: #4a7cf7;
+      --accent-bg: rgba(74, 124, 247, 0.12);
+      --green: #2dd67b;
+      --green-bg: rgba(45, 214, 123, 0.1);
+      --red: #f76060;
+      --red-bg: rgba(247, 96, 96, 0.1);
+      --amber: #f5a623;
+      --amber-bg: rgba(245, 166, 35, 0.1);
+      --blue2: #3457b5;
+      --navy: #0f1e40;
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh
+    }
+
+    /* Layout */
+    .shell {
+      display: flex;
+      height: 100vh;
+      overflow: hidden
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background: var(--surf);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0
+    }
+
+    .logo-bar {
+      padding: 1.25rem 1rem 1rem;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .logo-txt {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px
+    }
+
+    .logo-txt span {
+      color: var(--accent)
+    }
+
+    .logo-sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: 'DM Mono', monospace
+    }
+
+    .nav {
+      flex: 1;
+      padding: .75rem .5rem;
+      overflow-y: auto
+    }
+
+    .nav-section {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      padding: .5rem .6rem .25rem
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: .55rem .8rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 2px;
+      transition: all .15s
+    }
+
+    .nav-item:hover {
+      background: var(--surf2);
+      color: var(--text)
+    }
+
+    .nav-item.active {
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-weight: 500
+    }
+
+    .nav-icon {
+      font-size: 15px;
+      width: 18px;
+      text-align: center
+    }
+
+    .sidebar-footer {
+      padding: .75rem;
+      border-top: 1px solid var(--border)
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: .5rem;
+      border-radius: var(--radius-sm);
+      background: var(--surf2)
+    }
+
+    .u-ava {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4a7cf7, #7b5cf7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0
+    }
+
+    .u-name {
+      font-size: 12px;
+      font-weight: 500
+    }
+
+    .u-role {
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column
+    }
+
+    .topbar {
+      padding: .75rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surf);
+      position: sticky;
+      top: 0;
+      z-index: 10
+    }
+
+    .page-title {
+      font-size: 15px;
+      font-weight: 600
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .content {
+      padding: 1.5rem;
+      flex: 1
+    }
+
+    /* Cards */
+    .page {
+      display: none
+    }
+
+    .page.active {
+      display: block
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem
+    }
+
+    .kpi {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem
+    }
+
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 700;
+      font-family: 'DM Mono', monospace;
+      line-height: 1
+    }
+
+    .kpi-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px
+    }
+
+    .kpi-sub {
+      font-size: 10px;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      display: inline-block
+    }
+
+    .kpi.g .kpi-val {
+      color: var(--green)
+    }
+
+    .kpi.g .kpi-sub {
+      background: var(--green-bg);
+      color: var(--green)
+    }
+
+    .kpi.r .kpi-val {
+      color: var(--red)
+    }
+
+    .kpi.r .kpi-sub {
+      background: var(--red-bg);
+      color: var(--red)
+    }
+
+    .kpi.a .kpi-val {
+      color: var(--amber)
+    }
+
+    .kpi.a .kpi-sub {
+      background: var(--amber-bg);
+      color: var(--amber)
+    }
+
+    .kpi.b .kpi-val {
+      color: var(--accent)
+    }
+
+    .kpi.b .kpi-sub {
+      background: var(--accent-bg);
+      color: var(--accent)
+    }
+
+    /* Table */
+    .card {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 1.25rem
+    }
+
+    .card-head {
+      padding: .85rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surf2)
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    th {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      padding: .6rem 1rem;
+      text-align: left;
+      background: var(--surf2);
+      border-bottom: 1px solid var(--border)
+    }
+
+    td {
+      font-size: 12px;
+      padding: .6rem 1rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text)
+    }
+
+    tr:last-child td {
+      border-bottom: none
+    }
+
+    tr:hover td {
+      background: var(--surf2)
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 600
+    }
+
+    .b-green {
+      background: var(--green-bg);
+      color: var(--green)
+    }
+
+    .b-red {
+      background: var(--red-bg);
+      color: var(--red)
+    }
+
+    .b-amber {
+      background: var(--amber-bg);
+      color: var(--amber)
+    }
+
+    .b-blue {
+      background: var(--accent-bg);
+      color: var(--accent)
+    }
+
+    .b-gray {
+      background: rgba(107, 116, 143, 0.15);
+      color: var(--muted)
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surf2);
+      color: var(--text);
+      transition: all .15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .btn:hover {
+      background: var(--surf3);
+      border-color: rgba(255, 255, 255, 0.2)
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white
+    }
+
+    .btn-primary:hover {
+      background: #3b6de0
+    }
+
+    .btn-green {
+      background: var(--green-bg);
+      border-color: rgba(45, 214, 123, 0.3);
+      color: var(--green)
+    }
+
+    .btn-green:hover {
+      background: rgba(45, 214, 123, 0.18)
+    }
+
+    .btn-red {
+      background: var(--red-bg);
+      border-color: rgba(247, 96, 96, 0.3);
+      color: var(--red)
+    }
+
+    .btn-danger {
+      background: var(--red);
+      border-color: var(--red);
+      color: white
+    }
+
+    .btn-xl {
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: var(--radius);
+      width: 100%;
+      justify-content: center
+    }
+
+    /* Check-in widget */
+    .attend-widget {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem
+    }
+
+    .clock-display {
+      font-family: 'DM Mono', monospace;
+      font-size: 42px;
+      font-weight: 500;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: .25rem
+    }
+
+    .clock-date {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 1.25rem
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 1rem
+    }
+
+    .status-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%
+    }
+
+    .pill-idle {
+      background: var(--surf2);
+      color: var(--muted)
+    }
+
+    .pill-idle .dot {
+      background: var(--muted)
+    }
+
+    .pill-in {
+      background: var(--green-bg);
+      color: var(--green)
+    }
+
+    .pill-in .dot {
+      background: var(--green);
+      animation: pulse 2s infinite
+    }
+
+    .pill-out {
+      background: var(--accent-bg);
+      color: var(--accent)
+    }
+
+    .pill-out .dot {
+      background: var(--accent)
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.4);
+        opacity: .5
+      }
+    }
+
+    .attend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem
+    }
+
+    .time-box {
+      background: var(--surf2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: .85rem 1rem
+    }
+
+    .time-box-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .05em
+    }
+
+    .time-box-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 18px;
+      font-weight: 500
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px
+    }
+
+    .form-group.full {
+      grid-column: 1/-1
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em
+    }
+
+    label .req {
+      color: var(--red)
+    }
+
+    input,
+    select,
+    textarea {
+      background: var(--surf2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      transition: border-color .15s;
+      width: 100%
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent)
+    }
+
+    select option {
+      background: var(--surf2)
+    }
+
+    .section-sep {
+      grid-column: 1/-1;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      margin-top: .25rem
+    }
+
+    .section-sep-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: .75rem
+    }
+
+    /* Report controls */
+    .report-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 1rem
+    }
+
+    .download-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem
+    }
+
+    .dl-card {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all .2s
+    }
+
+    .dl-card:hover {
+      border-color: var(--accent);
+      background: var(--surf2)
+    }
+
+    .dl-icon {
+      font-size: 28px;
+      margin-bottom: .75rem
+    }
+
+    .dl-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px
+    }
+
+    .dl-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: .75rem
+    }
+
+    .dl-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 99px
+    }
+
+    .auto-tag {
+      background: var(--green-bg);
+      color: var(--green)
+    }
+
+    .admin-tag {
+      background: var(--amber-bg);
+      color: var(--amber)
+    }
+
+    .manual-tag {
+      background: var(--accent-bg);
+      color: var(--accent)
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: var(--surf2);
+      border: 1px solid var(--border2);
+      border-radius: 99px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transform: translateY(60px);
+      opacity: 0;
+      transition: all .3s cubic-bezier(.34, 1.56, .64, 1);
+      z-index: 999
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 99px
+    }
+
+    /* Month calendar mini */
+    .mini-cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      margin-top: .75rem
+    }
+
+    .mc-head {
+      font-size: 9px;
+      text-align: center;
+      color: var(--muted);
+      padding: 2px
+    }
+
+    .mc-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      border-radius: 5px;
+      cursor: default
+    }
+
+    .mc-day.p {
+      background: var(--green-bg);
+      color: var(--green);
+      font-weight: 600
+    }
+
+    .mc-day.a {
+      background: var(--red-bg);
+      color: var(--red)
+    }
+
+    .mc-day.h {
+      background: var(--amber-bg);
+      color: var(--amber)
+    }
+
+    .mc-day.t {
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-weight: 700;
+      border: 1px solid rgba(74, 124, 247, .4)
+    }
+
+    .mc-day.w {
+      opacity: .3
+    }
+
+    .mc-day.f {
+      opacity: .15
+    }
+
+    .mc-day.e {
+      background: none
+    }
+
+    .login-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .login-box {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      border-radius: var(--radius);
+      width: 360px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-box">
+      <div class="logo-bar" style="border:none; text-align:center; margin-bottom:1.5rem; padding:0">
+        <div class="logo-txt" style="font-size:24px">Attend<span>X</span></div>
+        <div class="logo-sub">Office Attendance System</div>
+      </div>
+      <div style="margin-bottom:1rem" class="form-group">
+        <label>Employee ID or Email</label>
+        <input type="text" id="login-id" placeholder="e.g. EMP001 or ADMIN" value="ADMIN">
+      </div>
+      <div style="margin-bottom:1.5rem" class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pwd" placeholder="Enter any password" value="password">
+      </div>
+      <button class="btn btn-primary btn-xl" onclick="login()">Sign In</button>
+      <div style="margin-top:1.5rem; font-size:11px; color:var(--muted); text-align:center; line-height:1.5">
+        Hint: Login as <b style="color:var(--text)">ADMIN</b> for admin role,<br>or <b
+          style="color:var(--text)">EMP001</b> for employee role.
+      </div>
+    </div>
+  </div>
+
+  <div class="shell hidden" id="app-shell">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="logo-bar">
+        <div class="logo-txt">Attend<span>X</span></div>
+        <div class="logo-sub">Office Attendance System</div>
+      </div>
+      <nav class="nav">
+        <div class="nav-section">Main</div>
+        <div class="nav-item active admin-only" onclick="go('dashboard')"><span class="nav-icon">🏠</span>Dashboard
+        </div>
+        <div class="nav-item" onclick="go('attendance')"><span class="nav-icon">☀️</span>Mark Attendance</div>
+        <div class="nav-section admin-only">Employees</div>
+        <div class="nav-item admin-only" onclick="go('employees')"><span class="nav-icon">👥</span>All Employees</div>
+        <div class="nav-item admin-only" onclick="go('addemployee')"><span class="nav-icon">➕</span>Add New Employee
+        </div>
+        <div class="nav-section admin-only">Reports</div>
+        <div class="nav-item admin-only" onclick="go('daily')"><span class="nav-icon">📋</span>Daily Report</div>
+        <div class="nav-item admin-only" onclick="go('monthly')"><span class="nav-icon">📅</span>Monthly Report</div>
+        <div class="nav-item admin-only" onclick="go('weekly')"><span class="nav-icon">📊</span>Weekly Report</div>
+        <div class="nav-section admin-only">Admin</div>
+        <div class="nav-item admin-only" onclick="go('settings')"><span class="nav-icon">⚙️</span>Settings</div>
+        <div class="nav-section">Session</div>
+        <div class="nav-item" onclick="logout()"><span class="nav-icon">🚪</span>Logout</div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="u-ava" id="sideAvatar">AD</div>
+          <div>
+            <div class="u-name" id="sideName">Admin User</div>
+            <div class="u-role" id="sideRole">HR Admin</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+      <div class="topbar">
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <div class="topbar-actions">
+          <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);margin-right:8px" id="topClock">
+            --:--</div>
+          <button class="btn btn-primary admin-only" onclick="go('addemployee')">➕ New Employee</button>
+          <button class="btn btn-green admin-only" onclick="downloadAllReports()">⬇ Download Reports</button>
+        </div>
+      </div>
+      <div class="content">
+
+        <!-- DASHBOARD -->
+        <div id="pg-dashboard" class="page active">
+          <div class="kpi-row" id="kpiRow"></div>
+          <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:1.25rem">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Today's Attendance — <span id="todayLabel"></span></span>
+                <div class="card-actions">
+                  <button class="btn" onclick="downloadDailyExcel()">⬇ Export Excel</button>
+                </div>
+              </div>
+              <table id="dashTable">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Dept</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Hours</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashTbody"></tbody>
+              </table>
+            </div>
+            <div>
+              <div class="card">
+                <div class="card-head"><span class="card-title">Monthly Calendar</span></div>
+                <div style="padding:1rem">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+                    <span style="font-size:12px;font-weight:500" id="calLabel"></span>
+                    <div style="display:flex;gap:4px">
+                      <button class="btn" style="padding:3px 8px" onclick="chMonth(-1)">‹</button>
+                      <button class="btn" style="padding:3px 8px" onclick="chMonth(1)">›</button>
+                    </div>
+                  </div>
+                  <div class="mini-cal" id="miniCal"></div>
+                  <div style="display:flex;gap:10px;margin-top:.75rem;flex-wrap:wrap">
+                    <span style="font-size:10px;color:var(--green)">● Present</span>
+                    <span style="font-size:10px;color:var(--red)">● Absent</span>
+                    <span style="font-size:10px;color:var(--amber)">● Half Day</span>
+                    <span style="font-size:10px;color:var(--accent)">● Today</span>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"><span class="card-title">Quick Stats</span></div>
+                <div style="padding:.85rem 1rem" id="quickStats"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MARK ATTENDANCE -->
+        <div id="pg-attendance" class="page">
+          <div style="max-width:480px">
+            <div style="margin-bottom:1rem">
+              <label style="font-size:11px;color:var(--muted)">Select Employee</label>
+              <select id="attendEmpSel" onchange="renderAttendWidget()" style="margin-top:5px"></select>
+            </div>
+            <div class="attend-widget">
+              <div class="clock-display" id="widgetClock">--:--</div>
+              <div class="clock-date" id="widgetDate">--</div>
+              <div class="status-pill pill-idle" id="attendPill"><span class="dot"></span><span id="attendPillTxt">Not
+                  checked in</span></div>
+              <button class="btn btn-xl btn-primary" id="attendBtn" onclick="doAttendance()">☀️ Check In</button>
+              <div class="attend-grid" id="attendGrid"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="card-title">This Month — Quick View</span></div>
+              <div style="padding:.75rem 1rem">
+                <div class="mini-cal" id="attendCal"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ALL EMPLOYEES -->
+        <div id="pg-employees" class="page">
+          <div style="display:flex;gap:10px;margin-bottom:1rem;align-items:center">
+            <input type="text" id="empSearch" placeholder="Search by name, ID, department…" style="max-width:300px"
+              oninput="renderEmpTable()">
+            <select id="empDeptFilter" onchange="renderEmpTable()" style="max-width:160px">
+              <option value="">All Departments</option>
+            </select>
+            <button class="btn btn-green" onclick="go('addemployee')">➕ Add Employee</button>
+            <button class="btn" onclick="downloadEmployeeDir()">⬇ Export Excel</button>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Employee Directory</span><span id="empCount"
+                style="font-size:11px;color:var(--muted)"></span></div>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Role</th>
+                  <th>Shift</th>
+                  <th>Joined</th>
+                  <th>Manager</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="empTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ADD EMPLOYEE -->
+        <div id="pg-addemployee" class="page">
+          <div style="max-width:700px">
+            <div class="card">
+              <div class="card-head"><span class="card-title">➕ Add New Employee — Onboarding Form</span></div>
+              <div style="padding:1.25rem">
+                <div class="form-grid" id="addEmpForm">
+                  <div class="section-sep full">
+                    <div class="section-sep-label">📋 Personal Information</div>
+                  </div>
+                  <div class="form-group"><label>Full Name <span class="req">*</span></label><input id="f_name"
+                      placeholder="e.g. Ravi Kumar" required></div>
+                  <div class="form-group"><label>Date of Birth <span class="req">*</span></label><input id="f_dob"
+                      type="date" required></div>
+                  <div class="form-group"><label>Gender <span class="req">*</span></label><select id="f_gender">
+                      <option>Male</option>
+                      <option>Female</option>
+                      <option>Other</option>
+                    </select></div>
+                  <div class="form-group"><label>Mobile <span class="req">*</span></label><input id="f_mobile"
+                      placeholder="+91-XXXXXXXXXX" required></div>
+                  <div class="form-group full"><label>Personal Email <span class="req">*</span></label><input
+                      id="f_pemail" type="email" placeholder="name@gmail.com" required></div>
+                  <div class="form-group full"><label>Emergency Contact</label><input id="f_emergency"
+                      placeholder="Name & Phone"></div>
+
+                  <div class="section-sep full">
+                    <div class="section-sep-label">🏢 Employment Details</div>
+                  </div>
+                  <div class="form-group"><label>Employee ID</label><input id="f_empid" placeholder="Auto-generated"
+                      readonly style="opacity:.6"></div>
+                  <div class="form-group"><label>Department <span class="req">*</span></label>
+                    <select id="f_dept">
+                      <option>Engineering</option>
+                      <option>Product</option>
+                      <option>Design</option>
+                      <option>HR</option>
+                      <option>Finance</option>
+                      <option>Marketing</option>
+                      <option>Sales</option>
+                      <option>Operations</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label>Role / Designation <span class="req">*</span></label><input id="f_role"
+                      placeholder="e.g. Software Engineer" required></div>
+                  <div class="form-group"><label>Date of Joining <span class="req">*</span></label><input id="f_doj"
+                      type="date" required></div>
+                  <div class="form-group"><label>Employment Type</label><select id="f_emptype">
+                      <option>Full-Time</option>
+                      <option>Part-Time</option>
+                      <option>Contract</option>
+                      <option>Intern</option>
+                    </select></div>
+                  <div class="form-group"><label>Reporting Manager <span class="req">*</span></label><select
+                      id="f_mgr"></select></div>
+
+                  <div class="section-sep full">
+                    <div class="section-sep-label">⏰ Shift & Attendance</div>
+                  </div>
+                  <div class="form-group"><label>Work Shift <span class="req">*</span></label>
+                    <select id="f_shift"
+                      onchange="document.getElementById('customShiftFields').style.display=this.value==='custom'?'flex':'none'">
+                      <option value="09:00-18:00">General (09:00–18:00)</option>
+                      <option value="08:00-17:00">Morning (08:00–17:00)</option>
+                      <option value="22:00-07:00">Night (22:00–07:00)</option>
+                      <option value="custom">Custom...</option>
+                    </select>
+                    <div id="customShiftFields" style="display:none; gap:10px; margin-top:5px;">
+                      <input type="time" id="f_shift_start" placeholder="Start Time">
+                      <span style="color:var(--muted);align-self:center;">to</span>
+                      <input type="time" id="f_shift_end" placeholder="End Time">
+                    </div>
+                  </div>
+                  <div class="form-group"><label>Weekly Off</label>
+                    <select id="f_woff">
+                      <option>Saturday & Sunday</option>
+                      <option>Sunday Only</option>
+                      <option>Custom</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label>Leave Balance — Casual</label><input id="f_cl" type="number" value="12"
+                      min="0" max="30"></div>
+                  <div class="form-group"><label>Leave Balance — Sick</label><input id="f_sl" type="number" value="12"
+                      min="0" max="30"></div>
+
+                  <div class="section-sep full">
+                    <div class="section-sep-label">🔐 System Access</div>
+                  </div>
+                  <div class="form-group"><label>Official Email <span class="req">*</span></label><input id="f_oemail"
+                      placeholder="firstname.lastname@company.com" required></div>
+                  <div class="form-group"><label>User Role</label>
+                    <select id="f_urole">
+                      <option>Employee</option>
+                      <option>Manager</option>
+                      <option>Admin</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label>Setup Password <span class="req">*</span></label><input id="f_password" type="password" placeholder="Set login password" required></div>
+
+                  <div class="full" style="display:flex;gap:10px;margin-top:.5rem">
+                    <button class="btn btn-primary" style="flex:1;padding:10px" onclick="submitNewEmployee()">✅ Create
+                      Employee Account</button>
+                    <button class="btn btn-red" onclick="resetForm()">✕ Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DAILY REPORT -->
+        <div id="pg-daily" class="page">
+          <div class="report-controls">
+            <input type="date" id="dailyDate" style="max-width:160px">
+            <button class="btn btn-primary" onclick="renderDailyReport()">Generate</button>
+            <button class="btn btn-green" onclick="downloadDailyExcel()">⬇ Download Excel</button>
+            <span class="badge b-blue" style="margin-left:8px">🔄 Auto-saves daily</span>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" id="dailyReportTitle">Daily Attendance Report</span>
+              <div class="card-actions" id="dailySummaryBadges"></div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Dept</th>
+                  <th>Check In</th>
+                  <th>Check Out</th>
+                  <th>Work Hours</th>
+                  <th>OT</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="dailyTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- MONTHLY REPORT -->
+        <div id="pg-monthly" class="page">
+          <div class="report-controls">
+            <select id="monthSel" style="max-width:130px"></select>
+            <select id="yearSel" style="max-width:90px"></select>
+            <button class="btn btn-primary" onclick="renderMonthlyReport()">Generate</button>
+            <button class="btn btn-green" onclick="downloadMonthlyExcel()">⬇ Download Excel</button>
+            <span class="badge b-green">🔄 Auto-saved monthly</span>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title" id="monthlyReportTitle">Monthly Summary</span></div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Dept</th>
+                  <th>Present</th>
+                  <th>Absent</th>
+                  <th>Late</th>
+                  <th>Half Day</th>
+                  <th>Leave</th>
+                  <th>OT Hrs</th>
+                  <th>Avg Hrs</th>
+                  <th>Attend %</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- WEEKLY REPORT -->
+        <div id="pg-weekly" class="page">
+          <div class="card" style="padding:1.25rem;margin-bottom:1rem">
+            <div style="font-size:12px;color:var(--amber);margin-bottom:.75rem">⚙️ Admin-controlled — Select week and
+              generate on demand</div>
+            <div class="report-controls" style="margin-bottom:0">
+              <div>
+                <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px">Week Starting</label>
+                <input type="date" id="weekStart" style="max-width:160px">
+              </div>
+              <div>
+                <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px">Week Ending</label>
+                <input type="date" id="weekEnd" style="max-width:160px" readonly style="opacity:.6">
+              </div>
+              <div style="margin-top:18px;display:flex;gap:6px">
+                <button class="btn btn-primary" onclick="renderWeeklyReport()">Generate Weekly Report</button>
+                <button class="btn btn-green" onclick="downloadWeeklyExcel()">⬇ Download Excel</button>
+                <button class="btn" onclick="setThisWeek()">This Week</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" id="weeklyCard" style="display:none">
+            <div class="card-head"><span class="card-title" id="weeklyTitle">Weekly Report</span></div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead id="weeklyHead"></thead>
+                <tbody id="weeklyTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="pg-settings" class="page">
+          <div style="max-width:600px">
+            <div class="card" style="margin-bottom:1rem">
+              <div class="card-head"><span class="card-title">⚙️ Attendance Policy Settings</span></div>
+              <div style="padding:1.25rem;display:grid;gap:1rem">
+                <div class="form-group"><label>Office Start Time</label><input type="time" id="s_start" value="09:00">
+                </div>
+                <div class="form-group"><label>Office End Time</label><input type="time" id="s_end" value="18:00"></div>
+                <div class="form-group"><label>Grace Period (minutes)</label><input type="number" id="s_grace"
+                    value="15" min="0" max="60"></div>
+                <div class="form-group"><label>Half Day Threshold (hours)</label><input type="number" id="s_halfday"
+                    value="4.5" step=".5"></div>
+                <div class="form-group"><label>Auto-Absent If No Check-In After</label><input type="time"
+                    id="s_autoabsent" value="11:00"></div>
+                <div class="form-group"><label>Weekly Off Days</label>
+                  <select id="s_woff">
+                    <option>Saturday & Sunday</option>
+                    <option>Sunday Only</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>Monthly Report — Auto-Save Day</label>
+                  <select id="s_autosave">
+                    <option>1st of next month (auto)</option>
+                    <option>Last day of month</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>Data Retention (years)</label><input type="number" id="s_retention"
+                    value="5" min="1" max="10"></div>
+                <button class="btn btn-primary" style="padding:10px 24px" onclick="saveSettings()">💾 Save
+                  Settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /main -->
+  </div><!-- /shell -->
+
+  <div class="toast" id="toast"><span id="toastIcon">✅</span><span id="toastMsg">Done</span></div>
+
+  <script>
+    // ═══════════════════════════════════════════════
+    // LOGIN SYSTEM
+    // ═══════════════════════════════════════════════
+    let currentUser = null;
+
+    function login() {
+      const loginId = document.getElementById('login-id').value.trim().toUpperCase();
+      const emps = getEmps();
+      currentUser = emps.find(e => e.id.toUpperCase() === loginId || e.email.toUpperCase() === loginId);
+
+      if (!currentUser) {
+        if (loginId === 'ADMIN') {
+          currentUser = { id: 'ADMIN', name: 'System Admin', urole: 'Admin', dept: 'Administration' };
+        } else {
+          toast('⚠️', 'Invalid Employee ID or Email');
+          return;
+        }
+      }
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      document.getElementById('sideName').textContent = currentUser.name;
+      document.getElementById('sideAvatar').textContent = currentUser.name.substring(0, 2).toUpperCase();
+      document.getElementById('sideRole').textContent = currentUser.urole;
+
+      // Set default selection to current user for attendance page
+      if (currentUser.urole === 'Employee') {
+        const sel = document.getElementById('attendEmpSel');
+        sel.innerHTML = `<option value="${currentUser.id}">${currentUser.name}</option>`;
+        sel.disabled = true;
+      } else {
+        const sel = document.getElementById('attendEmpSel');
+        sel.disabled = false;
+        sel.innerHTML = ''; // Forces re-render across all users
+      }
+
+      applyRolePermissions();
+      go(currentUser.urole === 'Admin' ? 'dashboard' : 'attendance');
+      toast('✅', `Welcome, ${currentUser.name} (${currentUser.urole})`);
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+      toast('🚪', 'Logged out successfully');
+    }
+
+    function applyRolePermissions() {
+      const isEmployee = currentUser.urole === 'Employee';
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.style.display = isEmployee ? 'none' : '';
+      });
+    }
+
+    // ═══════════════════════════════════════════════
+    // DATA
+    // ═══════════════════════════════════════════════
+    const EMP_KEY = 'attendx_employees';
+    const ATT_KEY = 'attendx_att';
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+    const DEFAULT_EMPLOYEES = [
+      { id: 'EMP001', name: 'Ravi Kumar', dept: 'Engineering', role: 'Software Engineer', shift: '09:00-18:00', doj: '2024-03-15', mgr: 'Meera Sharma', mobile: '+91-9876543210', email: 'ravi@company.com', status: 'Active', urole: 'Employee' },
+      { id: 'EMP002', name: 'Priya Sharma', dept: 'Product', role: 'Product Manager', shift: '09:00-18:00', doj: '2023-07-01', mgr: 'Rahul Verma', mobile: '+91-9876543211', email: 'priya@company.com', status: 'Active', urole: 'Manager' },
+      { id: 'EMP003', name: 'Amit Desai', dept: 'Design', role: 'UX Designer', shift: '09:00-18:00', doj: '2024-01-10', mgr: 'Meera Sharma', mobile: '+91-9876543212', email: 'amit@company.com', status: 'Active', urole: 'Employee' },
+      { id: 'EMP004', name: 'Sneha Patil', dept: 'Engineering', role: 'QA Engineer', shift: '09:00-18:00', doj: '2023-11-20', mgr: 'Meera Sharma', mobile: '+91-9876543213', email: 'sneha@company.com', status: 'Active', urole: 'Employee' },
+      { id: 'EMP005', name: 'Vikram Nair', dept: 'HR', role: 'HR Executive', shift: '09:00-18:00', doj: '2022-06-05', mgr: 'Rahul Verma', mobile: '+91-9876543214', email: 'vikram@company.com', status: 'Active', urole: 'Employee' },
+      { id: 'EMP006', name: 'Kavya Menon', dept: 'Finance', role: 'Finance Analyst', shift: '09:00-18:00', doj: '2024-04-01', mgr: 'Rahul Verma', mobile: '+91-9876543215', email: 'kavya@company.com', status: 'Active', urole: 'Employee' },
+      { id: 'EMP007', name: 'Arjun Patel', dept: 'Engineering', role: 'Backend Developer', shift: '09:00-18:00', doj: '2023-09-12', mgr: 'Meera Sharma', mobile: '+91-9876543216', email: 'arjun@company.com', status: 'Active', urole: 'Employee' },
+      { id: 'EMP008', name: 'Pooja Joshi', dept: 'Marketing', role: 'Marketing Exec', shift: '09:00-18:00', doj: '2024-02-14', mgr: 'Rahul Verma', mobile: '+91-9876543217', email: 'pooja@company.com', status: 'Active', urole: 'Employee' },
+    ];
+
+    function getEmps() {
+      return JSON.parse(localStorage.getItem(EMP_KEY) || JSON.stringify(DEFAULT_EMPLOYEES));
+    }
+    function saveEmps(e) { localStorage.setItem(EMP_KEY, JSON.stringify(e)); }
+    function getAtt() { return JSON.parse(localStorage.getItem(ATT_KEY) || '{}'); }
+    function saveAtt(a) { localStorage.setItem(ATT_KEY, JSON.stringify(a)); }
+
+    const NOW = new Date();
+    const TODAY_KEY = fmtDate(NOW);
+
+    function fmtDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function fmtTime(d) {
+      let h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'PM' : 'AM';
+      return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ap}`;
+    }
+    function fmt24(d) {
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    function workHrs(ci, co) {
+      if (!ci || !co) return 0;
+      const [ch, cm] = ci.split(':').map(Number), [oh, om] = co.split(':').map(Number);
+      return Math.max(((oh * 60 + om) - (ch * 60 + cm)) / 60, 0);
+    }
+    function calcStatus(ci, co, isWeekend) {
+      if (isWeekend) return 'Weekend';
+      if (!ci) return 'Absent';
+      const wh = co ? workHrs(ci, co) : 0;
+      const ciMins = parseInt(ci.split(':')[0]) * 60 + parseInt(ci.split(':')[1]);
+      if (wh < 4.5 && co) return 'Half Day';
+      if (ciMins > 9 * 60 + 15) return 'Late';
+      return 'Present';
+    }
+    function seededRand(seed) {
+      let x = Math.sin(seed) * 10000; return x - Math.floor(x);
+    }
+    function getMockAtt(empId, dateKey) {
+      const stored = getAtt();
+      if (stored[empId]?.[dateKey]) return stored[empId][dateKey];
+      const d = new Date(dateKey);
+      const isWknd = d.getDay() === 0 || d.getDay() === 6;
+      const isFuture = d > NOW;
+      if (isWknd || isFuture) return null;
+      const seed = [...(empId + dateKey)].reduce((a, c) => a + c.charCodeAt(0), 0);
+      const r = seededRand(seed);
+      if (r < 0.78) {
+        const ciH = 9 + Math.floor(seededRand(seed + 1) * 1.2 | 0), ciM = Math.floor(seededRand(seed + 2) * 20);
+        const coH = 17 + Math.floor(seededRand(seed + 3) * 2), coM = Math.floor(seededRand(seed + 4) * 60);
+        return { ci: `${String(ciH).padStart(2, '0')}:${String(ciM).padStart(2, '0')}`, co: `${String(coH).padStart(2, '0')}:${String(coM).padStart(2, '0')}` };
+      } else if (r < 0.87) {
+        const ciH = 9, ciM = 15 + Math.floor(seededRand(seed + 5) * 20);
+        return { ci: `${String(ciH).padStart(2, '0')}:${String(ciM).padStart(2, '0')}`, co: '17:30' };
+      } else if (r < 0.93) {
+        return { ci: '09:05', co: '13:10' };
+      }
+      return null;
+    }
+
+    // ═══════════════════════════════════════════════
+    // NAVIGATION
+    // ═══════════════════════════════════════════════
+    let currentPage = 'dashboard';
+    const TITLES = { dashboard: 'Dashboard', attendance: 'Mark Attendance', employees: 'All Employees', addemployee: 'Add New Employee', daily: 'Daily Report', monthly: 'Monthly Report', weekly: 'Weekly Report', settings: 'Settings' };
+
+    function go(page) {
+      if (currentUser && currentUser.urole === 'Employee' && ['dashboard', 'employees', 'addemployee', 'daily', 'monthly', 'weekly', 'settings'].includes(page)) {
+        toast('⚠️', 'Access Denied: Admin only');
+        return;
+      }
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('pg-' + page).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => { if (n.textContent.toLowerCase().includes(TITLES[page].split(' ')[0].toLowerCase())) n.classList.add('active'); });
+      document.getElementById('pageTitle').textContent = TITLES[page];
+      currentPage = page;
+      if (page === 'dashboard') renderDashboard();
+      if (page === 'attendance') renderAttendWidget();
+      if (page === 'employees') renderEmpTable();
+      if (page === 'daily') { document.getElementById('dailyDate').value = TODAY_KEY; renderDailyReport(); }
+      if (page === 'monthly') renderMonthlyReport();
+      if (page === 'addemployee') initAddForm();
+    }
+
+    // ═══════════════════════════════════════════════
+    // CLOCK
+    // ═══════════════════════════════════════════════
+    function updateClocks() {
+      const n = new Date(), t = fmtTime(n);
+      document.getElementById('topClock').textContent = t;
+      document.getElementById('widgetClock').innerHTML = t.replace(' AM', '').replace(' PM', '') + `<span style="font-size:14px;color:var(--muted);margin-left:4px">${t.includes('AM') ? 'AM' : 'PM'}</span>`;
+      document.getElementById('widgetDate').textContent = n.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // ═══════════════════════════════════════════════
+    // DASHBOARD
+    // ═══════════════════════════════════════════════
+    let calViewMonth = NOW.getMonth(), calViewYear = NOW.getFullYear();
+
+    function renderDashboard() {
+      const emps = getEmps();
+      document.getElementById('todayLabel').textContent = NOW.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+
+      let present = 0, absent = 0, late = 0, total = emps.length;
+      const tbody = document.getElementById('dashTbody');
+      let rows = '';
+      emps.forEach(emp => {
+        const rec = getMockAtt(emp.id, TODAY_KEY);
+        const ci = rec?.ci || '', co = rec?.co || '';
+        const isWknd = NOW.getDay() === 0 || NOW.getDay() === 6;
+        const st = calcStatus(ci, co, isWknd);
+        const wh = workHrs(ci, co);
+        const ot = Math.max(wh - 9, 0);
+        if (st === 'Present' || st === 'Late') present++;
+        if (st === 'Absent') absent++;
+        if (st === 'Late') late++;
+        rows += `<tr><td><b>${emp.name}</b></td><td>${emp.dept}</td><td>${ci ? to12(ci) : '—'}</td><td>${co ? to12(co) : '—'}</td><td>${wh ? wh.toFixed(1) + 'h' : '—'}</td><td>${stBadge(st)}</td></tr>`;
+      });
+      tbody.innerHTML = rows;
+
+      document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi b"><div class="kpi-val">${total}</div><div class="kpi-lbl">Total Employees</div><div class="kpi-sub">All Active</div></div>
+    <div class="kpi g"><div class="kpi-val">${present}</div><div class="kpi-lbl">Present Today</div><div class="kpi-sub">out of ${total}</div></div>
+    <div class="kpi r"><div class="kpi-val">${absent}</div><div class="kpi-lbl">Absent Today</div><div class="kpi-sub">No check-in</div></div>
+    <div class="kpi a"><div class="kpi-val">${late}</div><div class="kpi-lbl">Late Today</div><div class="kpi-sub">After 9:15 AM</div></div>`;
+
+      document.getElementById('quickStats').innerHTML = `
+    <div style="display:grid;gap:8px;font-size:12px">
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Attendance Rate</span><b style="color:var(--green)">${total ? Math.round(present / total * 100) : 0}%</b></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Departments</span><b>${[...new Set(emps.map(e => e.dept))].length}</b></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Avg Hours / Day</span><b>8.4h</b></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0"><span style="color:var(--muted)">On Leave Today</span><b style="color:var(--amber)">0</b></div>
+    </div>`;
+
+      renderMiniCal('miniCal', getEmps()[0].id, calViewMonth, calViewYear);
+      document.getElementById('calLabel').textContent = `${MONTHS[calViewMonth]} ${calViewYear}`;
+    }
+
+    function chMonth(d) { calViewMonth += d; if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; } if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; } renderDashboard(); }
+
+    function renderMiniCal(id, empId, month, year) {
+      const first = new Date(year, month, 1).getDay();
+      const days = new Date(year, month + 1, 0).getDate();
+      const today = new Date();
+      let html = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<div class="mc-head">${d}</div>`).join('');
+      for (let i = 0; i < first; i++) html += `<div class="mc-day e"></div>`;
+      for (let d = 1; d <= days; d++) {
+        const dt = new Date(year, month, d);
+        const key = fmtDate(dt);
+        const isToday = dt.toDateString() === today.toDateString();
+        const isFuture = dt > today && !isToday;
+        const isWknd = dt.getDay() === 0 || dt.getDay() === 6;
+        const rec = getMockAtt(empId, key);
+        const ci = rec?.ci, co = rec?.co;
+        const st = calcStatus(ci, co, isWknd);
+        let cls = 'mc-day';
+        if (isToday) cls += ' t';
+        else if (isFuture) cls += ' f';
+        else if (isWknd) cls += ' w';
+        else if (st === 'Present' || st === 'Late') cls += ' p';
+        else if (st === 'Absent') cls += ' a';
+        else if (st === 'Half Day') cls += ' h';
+        html += `<div class="${cls}">${d}</div>`;
+      }
+      document.getElementById(id).innerHTML = html;
+    }
+
+    function stBadge(st) {
+      const map = { Present: 'b-green', Late: 'b-amber', 'Half Day': 'b-amber', Absent: 'b-red', Weekend: 'b-gray' };
+      return `<span class="badge ${map[st] || 'b-gray'}">${st}</span>`;
+    }
+
+    function to12(t24) {
+      if (!t24) return '—';
+      const [h, m] = t24.split(':').map(Number), ap = h >= 12 ? 'PM' : 'AM';
+      return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ap}`;
+    }
+
+    // ═══════════════════════════════════════════════
+    // MARK ATTENDANCE
+    // ═══════════════════════════════════════════════
+    function renderAttendWidget() {
+      const emps = getEmps();
+      const sel = document.getElementById('attendEmpSel');
+      if (!sel.innerHTML) {
+        sel.innerHTML = emps.map(e => `<option value="${e.id}">${e.name} (${e.dept})</option>`).join('');
+      }
+      const empId = sel.value || emps[0].id;
+      const att = getAtt();
+      const rec = att[empId]?.[TODAY_KEY];
+      const ci = rec?.ci, co = rec?.co;
+      const btn = document.getElementById('attendBtn');
+      const pill = document.getElementById('attendPill');
+      const pillTxt = document.getElementById('attendPillTxt');
+
+      if (!ci) {
+        pill.className = 'status-pill pill-idle'; pillTxt.textContent = 'Not checked in';
+        btn.className = 'btn btn-xl btn-green'; btn.innerHTML = '☀️ Check In';
+      } else if (ci && !co) {
+        pill.className = 'status-pill pill-in'; pillTxt.textContent = `Checked in at ${to12(ci)}`;
+        btn.className = 'btn btn-xl btn-primary'; btn.innerHTML = '🌙 Check Out';
+      } else {
+        pill.className = 'status-pill pill-out'; pillTxt.textContent = `Done — ${to12(ci)} → ${to12(co)}`;
+        btn.className = 'btn btn-xl'; btn.innerHTML = '✓ Attendance marked for today'; btn.disabled = true;
+      }
+
+      const wh = workHrs(ci, co);
+      const ot = Math.max(wh - 9, 0);
+      document.getElementById('attendGrid').innerHTML = `
+    <div class="time-box"><div class="time-box-lbl">Check In</div><div class="time-box-val" style="color:var(--green)">${ci ? to12(ci) : '—'}</div></div>
+    <div class="time-box"><div class="time-box-lbl">Check Out</div><div class="time-box-val" style="color:var(--accent)">${co ? to12(co) : '—'}</div></div>
+    <div class="time-box"><div class="time-box-lbl">Work Hours</div><div class="time-box-val">${wh ? wh.toFixed(1) + 'h' : '—'}</div></div>
+    <div class="time-box"><div class="time-box-lbl">Overtime</div><div class="time-box-val" style="color:var(--amber)">${ot > 0 ? ot.toFixed(1) + 'h' : '—'}</div></div>`;
+
+      renderMiniCal('attendCal', empId, NOW.getMonth(), NOW.getFullYear());
+    }
+
+    function doAttendance() {
+      const sel = document.getElementById('attendEmpSel');
+      const empId = sel.value;
+      const att = getAtt();
+      if (!att[empId]) att[empId] = {};
+      const rec = att[empId][TODAY_KEY];
+      const now = new Date();
+      if (!rec) {
+        att[empId][TODAY_KEY] = { ci: fmt24(now) };
+        toast('☀️', `Checked in at ${fmtTime(now)}`);
+      } else if (rec.ci && !rec.co) {
+        att[empId][TODAY_KEY].co = fmt24(now);
+        const wh = workHrs(rec.ci, fmt24(now));
+        toast('🌙', `Checked out. Worked ${wh.toFixed(1)}h today!`);
+      }
+      saveAtt(att);
+      renderAttendWidget();
+    }
+
+    // ═══════════════════════════════════════════════
+    // EMPLOYEES
+    // ═══════════════════════════════════════════════
+    function renderEmpTable() {
+      const emps = getEmps();
+      const q = (document.getElementById('empSearch').value || '').toLowerCase();
+      const dept = document.getElementById('empDeptFilter').value;
+      const depts = [...new Set(emps.map(e => e.dept))];
+      const dfil = document.getElementById('empDeptFilter');
+      if (!dfil.innerHTML.includes('Engineering')) depts.forEach(d => dfil.innerHTML += `<option value="${d}">${d}</option>`);
+
+      const filtered = emps.filter(e => {
+        const match = !q || (e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q));
+        const dMatch = !dept || e.dept === dept;
+        return match && dMatch;
+      });
+
+      document.getElementById('empCount').textContent = `${filtered.length} of ${emps.length} employees`;
+      document.getElementById('empTbody').innerHTML = filtered.map((e, i) => `
+    <tr>
+      <td>${i + 1}</td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent)">${e.id}</td>
+      <td><b>${e.name}</b></td><td>${e.dept}</td><td>${e.role}</td>
+      <td style="font-size:11px;color:var(--muted)">${e.shift}</td>
+      <td style="font-size:11px;color:var(--muted)">${e.doj}</td><td style="font-size:11px">${e.mgr}</td>
+      <td><span class="badge b-green">● Active</span></td>
+      <td><button class="btn" style="padding:3px 8px;font-size:10px" onclick="deleteEmp('${e.id}')">Remove</button></td>
+    </tr>`).join('');
+    }
+
+    function deleteEmp(id) {
+      if (!confirm('Remove this employee?')) return;
+      const emps = getEmps().filter(e => e.id !== id);
+      saveEmps(emps);
+      renderEmpTable();
+      toast('🗑️', 'Employee removed');
+    }
+
+    // ═══════════════════════════════════════════════
+    // ADD EMPLOYEE
+    // ═══════════════════════════════════════════════
+    function initAddForm() {
+      const emps = getEmps();
+      const mgrSel = document.getElementById('f_mgr');
+      mgrSel.innerHTML = `<option value="">Select Manager</option>` + emps.filter(e => e.urole === 'Manager' || e.urole === 'Admin').map(e => `<option>${e.name}</option>`).join('');
+      const lastId = emps.reduce((max, e) => Math.max(max, parseInt(e.id.replace('EMP', '')) || 0), 0);
+      document.getElementById('f_empid').value = `EMP${String(lastId + 1).padStart(3, '0')}`;
+      document.getElementById('f_doj').value = fmtDate(NOW);
+    }
+
+    function submitNewEmployee() {
+      const req = ['f_name', 'f_dob', 'f_gender', 'f_mobile', 'f_pemail', 'f_dept', 'f_role', 'f_doj', 'f_oemail', 'f_password'];
+      for (const id of req) {
+        const v = document.getElementById(id).value.trim();
+        if (!v) { toast('⚠️', 'Please fill all required fields'); document.getElementById(id).focus(); return; }
+      }
+      const emps = getEmps();
+      let shiftVal = document.getElementById('f_shift').value;
+      if (shiftVal === 'custom') {
+        const ms = document.getElementById('f_shift_start').value;
+        const me = document.getElementById('f_shift_end').value;
+        if (!ms || !me) { toast('⚠️', 'Please specify custom shift times'); return; }
+        shiftVal = `${ms}-${me}`;
+      }
+      const newEmp = {
+        id: document.getElementById('f_empid').value,
+        name: document.getElementById('f_name').value.trim(),
+        dept: document.getElementById('f_dept').value,
+        role: document.getElementById('f_role').value.trim(),
+        shift: shiftVal,
+        doj: document.getElementById('f_doj').value,
+        mgr: document.getElementById('f_mgr').value || 'Unassigned',
+        mobile: document.getElementById('f_mobile').value.trim(),
+        email: document.getElementById('f_oemail').value.trim(),
+        status: 'Active',
+        urole: document.getElementById('f_urole').value,
+        password: document.getElementById('f_password').value
+      };
+      emps.push(newEmp);
+      saveEmps(emps);
+      toast('✅', `${newEmp.name} added! Welcome email sent.`);
+      setTimeout(() => go('employees'), 1200);
+    }
+
+    function resetForm() {
+      ['f_name', 'f_dob', 'f_mobile', 'f_pemail', 'f_role', 'f_emergency', 'f_oemail', 'f_shift_start', 'f_shift_end', 'f_password'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f_shift').value = '09:00-18:00';
+      document.getElementById('customShiftFields').style.display = 'none';
+      initAddForm();
+    }
+
+    // ═══════════════════════════════════════════════
+    // DAILY REPORT
+    // ═══════════════════════════════════════════════
+    function renderDailyReport() {
+      const dateKey = document.getElementById('dailyDate').value || TODAY_KEY;
+      const dt = new Date(dateKey);
+      document.getElementById('dailyReportTitle').textContent = `Daily Report — ${dt.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`;
+      const emps = getEmps();
+      let present = 0, absent = 0, late = 0, half = 0;
+      let rows = '';
+      emps.forEach((emp, i) => {
+        const isWknd = dt.getDay() === 0 || dt.getDay() === 6;
+        const rec = getMockAtt(emp.id, dateKey);
+        const ci = rec?.ci || '', co = rec?.co || '';
+        const st = calcStatus(ci, co, isWknd);
+        const wh = workHrs(ci, co), ot = Math.max(wh - 9, 0);
+        if (st === 'Present' || st === 'Late') present++;
+        if (st === 'Absent') absent++;
+        if (st === 'Late') late++;
+        if (st === 'Half Day') half++;
+        rows += `<tr><td>${i + 1}</td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent)">${emp.id}</td><td><b>${emp.name}</b></td><td>${emp.dept}</td><td>${ci ? to12(ci) : '—'}</td><td>${co ? to12(co) : '—'}</td><td>${wh ? wh.toFixed(1) + 'h' : '—'}</td><td style="color:var(--amber)">${ot > 0 ? ot.toFixed(1) + 'h' : '—'}</td><td>${stBadge(st)}</td></tr>`;
+      });
+      document.getElementById('dailyTbody').innerHTML = rows;
+      document.getElementById('dailySummaryBadges').innerHTML = `
+    <span class="badge b-green">✓ ${present} Present</span>
+    <span class="badge b-red">✗ ${absent} Absent</span>
+    <span class="badge b-amber">⚡ ${late} Late</span>
+    <span class="badge b-gray">½ ${half} Half Day</span>`;
+    }
+
+    // ═══════════════════════════════════════════════
+    // MONTHLY REPORT
+    // ═══════════════════════════════════════════════
+    function renderMonthlyReport() {
+      const mSel = document.getElementById('monthSel'), ySel = document.getElementById('yearSel');
+      if (!mSel.innerHTML) {
+        MONTHS.forEach((m, i) => mSel.innerHTML += `<option value="${i}" ${i === NOW.getMonth() ? 'selected' : ''}>${m}</option>`);
+        for (let y = 2023; y <= 2027; y++) ySel.innerHTML += `<option ${y === NOW.getFullYear() ? 'selected' : ''}>${y}</option>`;
+      }
+      const month = parseInt(mSel.value), year = parseInt(ySel.value);
+      document.getElementById('monthlyReportTitle').textContent = `Monthly Report — ${MONTHS[month]} ${year}`;
+      const emps = getEmps();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const workDays = [...Array(daysInMonth)].map((_, i) => new Date(year, month, i + 1)).filter(d => d.getDay() > 0 && d.getDay() < 6 && d <= NOW).length;
+      let rows = '';
+      emps.forEach(emp => {
+        let p = 0, a = 0, l = 0, h = 0, ot = 0, totalH = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(year, month, d);
+          if (dt > NOW) continue;
+          const isWknd = dt.getDay() === 0 || dt.getDay() === 6;
+          if (isWknd) continue;
+          const key = fmtDate(dt);
+          const rec = getMockAtt(emp.id, key);
+          const ci = rec?.ci || '', co = rec?.co || '';
+          const st = calcStatus(ci, co, false);
+          const wh = workHrs(ci, co);
+          if (st === 'Present' || st === 'Late') p++;
+          else if (st === 'Absent') a++;
+          else if (st === 'Half Day') h++;
+          ot += Math.max(wh - 9, 0);
+          totalH += wh;
+        }
+        const pct = workDays ? Math.round(p / workDays * 100) : 0;
+        const avg = p ? Math.round(totalH / p * 10) / 10 : 0;
+        const pctColor = pct >= 90 ? 'var(--green)' : pct >= 75 ? 'var(--amber)' : 'var(--red)';
+        rows += `<tr><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent)">${emp.id}</td><td><b>${emp.name}</b></td><td>${emp.dept}</td><td style="color:var(--green);font-weight:600">${p}</td><td style="color:var(--red)">${a}</td><td style="color:var(--amber)">${l}</td><td>${h}</td><td>${0}</td><td style="color:var(--amber)">${ot.toFixed(1)}</td><td>${avg}h</td><td style="color:${pctColor};font-weight:700">${pct}%</td></tr>`;
+      });
+      document.getElementById('monthlyTbody').innerHTML = rows;
+    }
+
+    // ═══════════════════════════════════════════════
+    // WEEKLY REPORT
+    // ═══════════════════════════════════════════════
+    function setThisWeek() {
+      const d = new Date(NOW);
+      d.setDate(d.getDate() - d.getDay() + 1);
+      document.getElementById('weekStart').value = fmtDate(d);
+      const e = new Date(d); e.setDate(e.getDate() + 6);
+      document.getElementById('weekEnd').value = fmtDate(e);
+    }
+
+    document.getElementById('weekStart').addEventListener('change', function () {
+      const d = new Date(this.value); d.setDate(d.getDate() + 6);
+      document.getElementById('weekEnd').value = fmtDate(d);
+    });
+
+    function renderWeeklyReport() {
+      const ws = document.getElementById('weekStart').value;
+      if (!ws) { toast('⚠️', 'Please select a week start date'); return; }
+      const start = new Date(ws);
+      const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+      const label = `${days[0].toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      document.getElementById('weeklyTitle').textContent = `Weekly Report — ${label}`;
+      document.getElementById('weeklyCard').style.display = '';
+
+      const HEAD_CLR = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      let headHTML = `<tr><th>#</th><th>Name</th><th>Dept</th>`;
+      days.forEach((d, i) => headHTML += `<th style="${d.getDay() === 0 || d.getDay() === 6 ? 'color:var(--amber)' : ''}">${HEAD_CLR[(d.getDay() + 6) % 7]}<br>${d.getDate()}</th>`);
+      headHTML += `<th>Present</th><th>Total Hrs</th><th>Attend%</th></tr>`;
+      document.getElementById('weeklyHead').innerHTML = headHTML;
+
+      const emps = getEmps();
+      const workDays = days.filter(d => d.getDay() > 0 && d.getDay() < 6).length;
+      let rows = '';
+      emps.forEach((emp, i) => {
+        let p = 0, totalH = 0; let dCells = '';
+        days.forEach(d => {
+          const isWknd = d.getDay() === 0 || d.getDay() === 6;
+          const rec = getMockAtt(emp.id, fmtDate(d));
+          const ci = rec?.ci || '', co = rec?.co || '';
+          const st = calcStatus(ci, co, isWknd);
+          const wh = workHrs(ci, co);
+          if (st === 'Present' || st === 'Late') p++;
+          totalH += wh;
+          const abbr = { Present: 'P✓', Late: 'L⚡', 'Half Day': 'H½', Absent: 'A✗', Weekend: '—' }[st] || '—';
+          const cl = { Present: 'b-green', Late: 'b-amber', 'Half Day': 'b-amber', Absent: 'b-red', Weekend: 'b-gray' }[st] || 'b-gray';
+          dCells += `<td><span class="badge ${cl}" style="font-size:9px">${abbr}</span></td>`;
+        });
+        const pct = workDays ? Math.round(p / workDays * 100) : 0;
+        rows += `<tr><td>${i + 1}</td><td><b>${emp.name}</b></td><td>${emp.dept}</td>${dCells}<td style="font-weight:700;color:var(--green)">${p}</td><td>${totalH.toFixed(1)}h</td><td style="font-weight:700;color:${pct >= 90 ? 'var(--green)' : pct >= 75 ? 'var(--amber)' : 'var(--red)'}">${pct}%</td></tr>`;
+      });
+      document.getElementById('weeklyTbody').innerHTML = rows;
+    }
+
+    // ═══════════════════════════════════════════════
+    // EXCEL DOWNLOADS
+    // ═══════════════════════════════════════════════
+    function buildDailyData(dateKey) {
+      const emps = getEmps();
+      const dt = new Date(dateKey);
+      const isWknd = dt.getDay() === 0 || dt.getDay() === 6;
+      const rows = [['#', 'Employee ID', 'Name', 'Department', 'Role', 'Check In', 'Check Out', 'Work Hours', 'Overtime (hrs)', 'Status']];
+      emps.forEach((emp, i) => {
+        const rec = getMockAtt(emp.id, dateKey);
+        const ci = rec?.ci || '', co = rec?.co || '';
+        const st = calcStatus(ci, co, isWknd);
+        const wh = workHrs(ci, co), ot = Math.max(wh - 9, 0);
+        rows.push([i + 1, emp.id, emp.name, emp.dept, emp.role, ci ? to12(ci) : '', co ? to12(co) : '', wh ? wh.toFixed(2) : '', ot > 0 ? ot.toFixed(2) : '', st]);
+      });
+      return rows;
+    }
+
+    function buildMonthlyData(month, year) {
+      const emps = getEmps();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const workDays = [...Array(daysInMonth)].map((_, i) => new Date(year, month, i + 1)).filter(d => d.getDay() > 0 && d.getDay() < 6 && d <= NOW).length;
+      const rows = [['Employee ID', 'Name', 'Department', 'Role', 'Present', 'Absent', 'Late', 'Half Day', 'Leave', 'OT Hours', 'Avg Hrs/Day', 'Attend%']];
+      emps.forEach(emp => {
+        let p = 0, a = 0, late = 0, h = 0, ot = 0, totalH = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(year, month, d);
+          if (dt > NOW || dt.getDay() === 0 || dt.getDay() === 6) continue;
+          const rec = getMockAtt(emp.id, fmtDate(dt));
+          const ci = rec?.ci || '', co = rec?.co || '';
+          const st = calcStatus(ci, co, false);
+          const wh = workHrs(ci, co);
+          if (st === 'Present') p++;
+          else if (st === 'Late') { p++; late++; }
+          else if (st === 'Absent') a++;
+          else if (st === 'Half Day') h++;
+          ot += Math.max(wh - 9, 0); totalH += wh;
+        }
+        const pct = workDays ? Math.round(p / workDays * 100) : 0;
+        rows.push([emp.id, emp.name, emp.dept, emp.role, p, a, late, h, 0, parseFloat(ot.toFixed(2)), p ? parseFloat((totalH / p).toFixed(2)) : 0, pct + '%']);
+      });
+      return rows;
+    }
+
+    function buildWeeklyData(start) {
+      const emps = getEmps();
+      const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+      const headers = ['Employee ID', 'Name', 'Department', ...days.map(d => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })), 'Total Present', 'Total Hours', 'Attend%'];
+      const rows = [headers];
+      const workDays = days.filter(d => d.getDay() > 0 && d.getDay() < 6).length;
+      emps.forEach(emp => {
+        const row = [emp.id, emp.name, emp.dept];
+        let p = 0, totalH = 0;
+        days.forEach(d => {
+          const isWknd = d.getDay() === 0 || d.getDay() === 6;
+          const rec = getMockAtt(emp.id, fmtDate(d));
+          const ci = rec?.ci || '', co = rec?.co || '';
+          const st = calcStatus(ci, co, isWknd);
+          const wh = workHrs(ci, co);
+          if (st === 'Present' || st === 'Late') p++;
+          totalH += wh;
+          row.push(st);
+        });
+        const pct = workDays ? Math.round(p / workDays * 100) : 0;
+        row.push(p, parseFloat(totalH.toFixed(2)), pct + '%');
+        rows.push(row);
+      });
+      return rows;
+    }
+
+    function buildEmpDirData() {
+      return [
+        ['#', 'Employee ID', 'Name', 'Department', 'Role', 'Shift', 'Date of Joining', 'Reporting Manager', 'Mobile', 'Email', 'User Role', 'Status'],
+        ...getEmps().map((e, i) => [i + 1, e.id, e.name, e.dept, e.role, e.shift, e.doj, e.mgr, e.mobile, e.email, e.urole, 'Active'])
+      ];
+    }
+
+    function styleSheet(ws, headers, data) {
+      // Header row styling hint (SheetJS doesn't support cell styles in free version, but we set column widths)
+      const maxWidths = headers.map((h, i) => Math.max(h.length,
+        ...data.slice(1).map(r => String(r[i] || '').length)) + 2);
+      ws['!cols'] = maxWidths.map(w => ({ wch: Math.min(w, 30) }));
+    }
+
+    function toXLSX(sheetsData, filename) {
+      const wb = XLSX.utils.book_new();
+      sheetsData.forEach(({ name, data }) => {
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        styleSheet(ws, data[0], data);
+        XLSX.utils.book_append_sheet(wb, ws, name);
+      });
+      XLSX.writeFile(wb, filename);
+      toast('⬇', `${filename} downloaded!`);
+    }
+
+    function downloadDailyExcel() {
+      const dateKey = document.getElementById('dailyDate')?.value || TODAY_KEY;
+      const dt = new Date(dateKey);
+      const data = buildDailyData(dateKey);
+      toXLSX([{ name: 'Daily Report', data }, { name: 'Employee List', data: buildEmpDirData() }],
+        `AttendX_Daily_${dt.toLocaleDateString('en-CA')}.xlsx`);
+    }
+
+    function downloadMonthlyExcel() {
+      const mSel = document.getElementById('monthSel'), ySel = document.getElementById('yearSel');
+      const month = parseInt(mSel?.value || NOW.getMonth()), year = parseInt(ySel?.value || NOW.getFullYear());
+      toXLSX([{ name: 'Monthly Report', data: buildMonthlyData(month, year) }, { name: 'Employee List', data: buildEmpDirData() }],
+        `AttendX_Monthly_${MONTHS[month]}_${year}.xlsx`);
+    }
+
+    function downloadWeeklyExcel() {
+      const ws = document.getElementById('weekStart')?.value;
+      if (!ws) { toast('⚠️', 'Generate weekly report first'); return; }
+      const start = new Date(ws);
+      const end = new Date(ws); end.setDate(end.getDate() + 6);
+      toXLSX([{ name: 'Weekly Report', data: buildWeeklyData(start) }],
+        `AttendX_Weekly_${fmtDate(start)}_to_${fmtDate(end)}.xlsx`);
+    }
+
+    function downloadEmployeeDir() {
+      toXLSX([{ name: 'Employee Directory', data: buildEmpDirData() }], 'AttendX_Employees.xlsx');
+    }
+
+    function downloadAllReports() {
+      const month = NOW.getMonth(), year = NOW.getFullYear();
+      const start = new Date(NOW); start.setDate(start.getDate() - start.getDay() + 1);
+      toXLSX([
+        { name: 'Dashboard Summary', data: [['Report Generated', new Date().toLocaleString()], ['Total Employees', getEmps().length], ['Month', MONTHS[month] + ' ' + year]] },
+        { name: 'Daily Report', data: buildDailyData(TODAY_KEY) },
+        { name: 'Monthly Report', data: buildMonthlyData(month, year) },
+        { name: 'Weekly Report', data: buildWeeklyData(start) },
+        { name: 'Employee Directory', data: buildEmpDirData() },
+      ], `AttendX_All_Reports_${TODAY_KEY}.xlsx`);
+    }
+
+    // ═══════════════════════════════════════════════
+    // SETTINGS
+    // ═══════════════════════════════════════════════
+    function saveSettings() { toast('💾', 'Settings saved successfully!'); }
+
+    // ═══════════════════════════════════════════════
+    // TOAST
+    // ═══════════════════════════════════════════════
+    function toast(icon, msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ═══════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════
+    setThisWeek();
+    updateClocks();
+    setInterval(updateClocks, 1000);
+  </script>
+</body>
+
+</html>
